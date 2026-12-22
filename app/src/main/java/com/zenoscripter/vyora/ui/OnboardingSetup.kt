@@ -244,10 +244,9 @@ internal fun OnboardingOverlay(
     val finish: () -> Unit = { onDone(name, selected, languageCode) }
     val advance: () -> Unit = {
         when {
-            step == OnboardingStep.Account -> finish()
             step == OnboardingStep.YoutubeMusic && youtubeMusicAccount == null -> onConnectYoutubeMusic(languageCode)
-            step != OnboardingStep.YoutubeMusic -> step = step.next()
-            else -> step = OnboardingStep.Account
+            step == OnboardingStep.YoutubeMusic -> finish()
+            else -> step = step.next()
         }
     }
     BackHandler(enabled = step != OnboardingStep.Intro) { step = step.previous() }
@@ -263,7 +262,7 @@ internal fun OnboardingOverlay(
             val footerModel = setupFooterModel(step, strings, youtubeMusicCopy, youtubeMusic, selected.size)
             val skip: () -> Unit = {
                 when (step) {
-                    OnboardingStep.Taste, OnboardingStep.YoutubeMusic -> step = step.next()
+                    OnboardingStep.Taste, OnboardingStep.Account -> step = step.next()
                     else -> finish()
                 }
             }
@@ -289,7 +288,7 @@ internal fun OnboardingOverlay(
                     .windowInsetsPadding(VyoraHorizontalSafeInsets)
             ) {
                 SetupHeader(step = step, accent = accent, backLabel = strings.back, onBack = { step = step.previous() })
-                if (step != OnboardingStep.Taste && step != OnboardingStep.Intro) SetupHero(
+                if (step != OnboardingStep.Taste && step != OnboardingStep.Intro && step != OnboardingStep.Account) SetupHero(
                     step = step,
                     accent = accent,
                     initial = name.trim().take(1).uppercase(currentLocale),
@@ -326,9 +325,9 @@ internal fun OnboardingOverlay(
                         onFinish = finish
                     )
                 }
-                if (!layout.sideActions) footer(false)
+                if (!layout.sideActions && step != OnboardingStep.Account) footer(false)
             }
-            SetupSideActions(visible = layout.sideActions, sideStart = layout.sideStart, animated = animated) {
+            SetupSideActions(visible = layout.sideActions && step != OnboardingStep.Account, sideStart = layout.sideStart, animated = animated) {
                 footer(true)
             }
             if (youtubeMusic.showLogin) {
@@ -492,7 +491,7 @@ private fun SetupStepContent(
             onRequestArtwork = onRequestArtistArtwork,
             onToggle = onToggleTaste
         )
-        OnboardingStep.Account -> SetupAccountStage(onDone = onFinish)
+        OnboardingStep.Account -> SetupAccountStage(onDone = onSubmit, onSkip = onSubmit)
         OnboardingStep.YoutubeMusic -> SetupYoutubeMusicStage(
             copy = youtubeMusicCopy,
             account = youtubeMusicAccount,
@@ -530,7 +529,6 @@ private fun setupSkipLabel(
 ): String? = when {
     step == OnboardingStep.Taste && selectedTasteCount < 3 -> strings.skipAndContinue
     step == OnboardingStep.YoutubeMusic && !connected -> "Lewati"
-    step == OnboardingStep.Account -> "Lanjut tanpa akun"
     else -> null
 }
 

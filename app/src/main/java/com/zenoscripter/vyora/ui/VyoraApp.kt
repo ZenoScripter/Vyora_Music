@@ -418,6 +418,12 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Radio
+import com.zenoscripter.vyora.social.KamuHost
+import com.zenoscripter.vyora.social.rooms.RoomsController
+import com.zenoscripter.vyora.social.rooms.RoomsHooks
+import com.zenoscripter.vyora.social.rooms.RoomsHost
+import com.zenoscripter.vyora.viewmodel.fromJamTrack
+import com.zenoscripter.vyora.viewmodel.toJamTrack
 import com.zenoscripter.vyora.social.SocialHost
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.Podcasts
@@ -2857,11 +2863,30 @@ fun VyoraApp(
                             }
                         }
                         VyoraTab.Radio -> if (VyoraIsAppleMusic) AppleMusicRadioScreen(viewModel, state, exploreDestinationBottomInset(state)) else RadioTabScreen(viewModel, state, backEnabled = !rootOverlayOpen && state.selectedTab == VyoraTab.Radio)
-                        VyoraTab.You -> SocialHost(
-                            activity = LocalContext.current as Activity,
-                            onClose = { viewModel.selectTab(VyoraTab.Home) },
-                            onOpenJam = viewModel::openJam
-                        )
+                        VyoraTab.You -> {
+                            val youActivity = LocalContext.current as Activity
+                            LaunchedEffect(Unit) { RoomsController.attach(viewModel.roomsPlayerBridge) }
+                            val roomsHooks = remember(state.playlists) {
+                                RoomsHooks(
+                                    searchTracks = { query -> viewModel.searchSongs(query, 25).map(::toJamTrack) },
+                                    playlists = state.playlists.filter { !it.hidden }.map { list -> list.name to list.tracks.map(::toJamTrack) },
+                                    playNow = { jamTrack -> viewModel.play(fromJamTrack(jamTrack)) }
+                                )
+                            }
+                            KamuHost(
+                                activity = youActivity,
+                                pulse = state.listeningPulse,
+                                recent = state.recentListens,
+                                onOpenJam = viewModel::openJam,
+                                onOpenSettings = viewModel::openSettings,
+                                onOpenInsights = viewModel::openListeningInsights,
+                                onOpenRecap = { viewModel.openListeningRecap() },
+                                onOpenSound = viewModel::openAudioQualityPanel,
+                                onPlayTrack = { track -> viewModel.play(track) },
+                                onClose = { viewModel.selectTab(VyoraTab.Home) },
+                                rooms = { onBack -> RoomsHost(youActivity, roomsHooks, onBack) }
+                            )
+                        }
                         VyoraTab.Player -> Unit
                     }
                 }

@@ -499,6 +499,8 @@ class VyoraViewModel(application: Application) : AndroidViewModel(application) {
 
         override suspend fun applyAction(action: JamAction) = applyJamAction(action)
     }
+    /** The same player bridge Unison uses; Dengar Bersama rooms drive the player through it. */
+    val roomsPlayerBridge: JamPlayerBridge get() = jamBridge
     private val jamController: JamController get() = jamSession.jamController
     private val relayBridge = object : RelayPlayerBridge {
         override fun snapshot(): RelayPlayerState = relayPlaybackSnapshot()
